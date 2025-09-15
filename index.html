@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WebSocket 채팅</title>
+  </head>
+  <body>
+    <div id="messages"></div>
+    <input type="text" id="messageInput" placeholder="메시지를 입력하세요" />
+    <button onclick="sendMessage()">전송</button>
+    <script>
+      const websocket = new WebSocket("ws://localhost:8080");
+      const messageDiv = document.getElementById("messages");
+      const messageInput = document.getElementById("messageInput");
+      websocket.onopen = function () {
+        addMessage("시스템: 채팅방에 연결되었습니다.");
+      };
+      websocket.onmessage = function (event) {
+        const data = JSON.parse(event.data);
+        addMessage(`${data.user}: ${data.message}`);
+      };
+      websocket.onclose = function () {
+        addMessage("시스템: 연결이 종료되었습니다.");
+      };
+      function sendMessage() {
+        const message = messageInput.value.trim();
+        if (message && websocket.readyState == WebSocket.OPEN) {
+          const messageData = {
+            username: "사용자" + Math.floor(Math.random() * 1000),
+            message: message,
+            timestamp: new Date().toISOString(),
+          };
+          websocket.send(JSON.stringify(messageData));
+          messageInput.value = "";
+        }
+      }
+      function addMessage(message) {
+        const messageElement = document.createElement("div");
+        messageElement.textContent = message;
+        messageDiv.appendChild(messageElement);
+        messageDiv.scrollTop = messageElement.scrollHeight;
+      }
+      messageInput.addEventListener("keypress", function (e) {
+        if (e.key === "Enter") {
+          sendMessage();
+        }
+      });
+    </script>
+  </body>
+</html>
